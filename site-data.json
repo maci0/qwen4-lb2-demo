@@ -423,6 +423,16 @@
   ],
   "researchDocs": [
     {
+      "title": "Looped and Repeated Layers",
+      "path": "docs/research/looped-layers.md",
+      "summary": "Loop adapters and training-free layer repetition: controlled evidence (most published Qwen4 gains vanish under same-data controls), cost in lb2 (an extra pass over layers 12 to 27 re-reads about 365 MB per token), low-bit results, and eight ranked experiments."
+    },
+    {
+      "title": "Decoding Several Sequences at Once",
+      "path": "docs/research/batched-inference.md",
+      "summary": "What batches of separate prompts need in lb2, which weight reads they share, the speedup the bandwidth allows for B = 2 to 16, memory per sequence and a benchmark protocol."
+    },
+    {
       "title": "Inference Speed Optimizations Brief",
       "path": "docs/research/inference-speed.md",
       "summary": "Roofline breakdown of the 1,199 MB/tok decode budget across GB10 and RX 7900 XTX, detailing MTP speculative decoding, 4-bit/6-bit mixer compression, SVD-residual lm_head screening, Blackwell PDL, and Vulkan vs HIP analysis."
@@ -454,6 +464,16 @@
     }
   ],
   "upcomingBenchmarks": [
+    {
+      "name": "Batched Decoding (B = 2..16)",
+      "metric": "Total and per-stream tok/s for separate prompts; bandwidth allows 1.7x at B = 2 to 4.5x at B = 16 (estimate)",
+      "status": "Queued"
+    },
+    {
+      "name": "Looped Layers on the 1-Bit Student",
+      "metric": "Loop path timing, damped repeat scan by teacher KL, per-pass corrections vs an equal-size single pass",
+      "status": "Queued"
+    },
     {
       "name": "CUDA Graph Verify (T=2..4)",
       "metric": "Eliminate ungraphed host launch overhead for lb2-mtp",
