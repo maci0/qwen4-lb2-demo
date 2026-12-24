@@ -18,7 +18,7 @@ let generating = false;
 let clearing = false;
 let loaded = false;
 let selfTest = false;
-// Vendor and architecture of the adapter the page found, shown when the engine cannot name its adapter.
+// Name of the adapter the page found, shown when the engine cannot name its adapter.
 let adapterName = null;
 // Counts load() calls and cancellations; a load() that waited for its adapter goes on only if no other began.
 let loadTicket = 0;
@@ -131,9 +131,39 @@ function formatBytes(n) {
   return n >= 2 ** 30 ? `${(n / 2 ** 30).toFixed(2)} GiB` : `${(n / 2 ** 20).toFixed(1)} MiB`;
 }
 
+// WebGL renderers that name no GPU: the masked name of Chrome and Safari, and Firefox with resistFingerprinting.
+const GENERIC_RENDERERS = new Set(["WebKit WebGL", "Mozilla"]);
+
+// Renderer string of a WebGL context. Firefox reports a similar, more common model ending in "or similar".
+function webglRenderer() {
+  try {
+    const gl = document.createElement("canvas").getContext("webgl", ADAPTER_OPTIONS);
+    if (!gl) return null;
+    let name = gl.getParameter(gl.RENDERER);
+    // Firefox returns the same name for both and warns that the extension is deprecated, so it is asked only here.
+    if (GENERIC_RENDERERS.has(name)) {
+      const debug = gl.getExtension("WEBGL_debug_renderer_info");
+      name = debug ? gl.getParameter(debug.UNMASKED_RENDERER_WEBGL) : null;
+    }
+    gl.getExtension("WEBGL_lose_context")?.loseContext();
+    return typeof name === "string" && name && !GENERIC_RENDERERS.has(name) ? name : null;
+  } catch {
+    return null;
+  }
+}
+
+// Chrome reports vendor and architecture, and a description only behind a flag. Other browsers, Brave among
+// them, can leave every field empty; then only WebGL may still name the GPU.
+function describeAdapter(info) {
+  const name = info?.description || [info?.vendor, info?.architecture, info?.device].filter(Boolean).join(" ");
+  if (name) return name;
+  const renderer = webglRenderer();
+  return renderer ? `${renderer} (WebGL renderer)` : null;
+}
+
 function showInfo(info) {
   const rows = [
-    ["GPU adapter", info.adapter || adapterName || "unknown"],
+    ["GPU adapter", info.adapter || adapterName || "not reported by this browser"],
     ["GPU memory in use", formatBytes(info.gpuBytes)],
     ["Context limit", `${Number(info.maxContext).toLocaleString("en-US")} tokens (prompt and output together)`],
   ];
@@ -289,7 +319,7 @@ async function load(event) {
       throw new Error(NO_ADAPTER);
     }
     // WebGPU in Chrome leaves the adapter description, the only name the engine reads, empty.
-    adapterName = [adapter.info?.vendor, adapter.info?.architecture].filter(Boolean).join(" ") || null;
+    adapterName = describeAdapter(adapter.info);
   } catch (err) {
     loading = false;
     setError(err.message);
