@@ -6,7 +6,7 @@ Built files for https://maci0.github.io/qwen4-lb2-demo/
 - `demo/`: the inference engine compiled to WebAssembly, with a WebGPU backend.
 
 The demo page has a self-test that needs no download. It checks the engine in your browser on a very
-small random model. To generate text you need your own `.lb2` model file: the trained student
+small random model. To generate text you need a folder written by `lb2 export`: the trained student
 weights are not published. Files are read in the browser and are not uploaded.
 
 The files here are generated. Changes made in this repository are overwritten by the next build.
