@@ -75,7 +75,7 @@
             <p class="demo-text">
               About 5.6 GiB of weights go to GPU memory (routed experts 3.7 GiB, output head 0.95 GiB,
               hyper-connections 0.64 GiB, attention and Gated DeltaNet 0.19 GiB, the rest 0.09 GiB). With its
-              working buffers it needed up to 7.4 GiB of GPU memory when it ran outside a browser (see Speed), so a
+              working buffers it needed up to 6.4 GiB of GPU memory when it ran outside a browser (see Speed), so a
               GPU needs at least that much free. From a URL, those 5.6 GiB (6.0 GB) are downloaded once and kept in
               this browser's cache until you clear it. Embedding and n-gram rows, about 8 KiB per token, are
               fetched by byte range from the 0.95 GiB embedding table and the 38 GiB n-gram table, which are never
@@ -86,9 +86,9 @@
             <h2 class="panel-title">Speed</h2>
             <p class="demo-text">
               No browser has run the real model yet. Outside a browser, through the same WebGPU code on an NVIDIA
-              GB10 (DGX Spark, Vulkan), it wrote the same text as CUDA, decoded 20.1 tokens/s after a 31-token
-              prompt and read prompts of 31 and 755 tokens in 5.3 s and 42 to 45 s (December 2026). The self-test
-              has not been timed on a real GPU. Timings shown below come from your browser and GPU only.
+              GB10 (DGX Spark, Vulkan), it wrote the same text as CUDA. It read prompts of 31 and 755 tokens in
+              0.4 s and 9.3 s and then decoded 57 and 53 tokens/s (December 2026). The self-test has not been
+              timed on a real GPU. Timings shown below come from your browser and GPU only.
             </p>
           </article>
         </div>
