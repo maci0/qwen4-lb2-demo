@@ -1,0 +1,659 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>qwen4-lb2 - 1-Bit Qwen4-35B-A3B Inference &amp; End-to-End QAT</title>
+  <meta name="description" content="LittleBit-2 dual-path 1.0 bpp quantization of Qwen4-35B-A3B in Rust with zero-sync CUDA/ROCm/Vulkan GPU kernels, 2x GPU QAT, and built-in MTP speculative decoding with full-vocabulary greedy verification.">
+  <meta name="theme-color" content="#0b0e14">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230b0e14' stroke='%23222b3d' stroke-width='2'/%3E%3Cpath d='M7 11h10M15 21h10' stroke='%23f59e0b' stroke-width='2.5' stroke-linecap='round'/%3E%3Cpath d='M7 21h4M21 11h4' stroke='%2338bdf8' stroke-width='2.5' stroke-linecap='round'/%3E%3Ccircle cx='16' cy='16' r='3' fill='%2310b981'/%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand" href="#overview" aria-label="qwen4-lb2 home">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" aria-hidden="true" focusable="false">
+            <rect x="2" y="2" width="20" height="20" rx="4" stroke="currentColor" stroke-width="1.5" opacity="0.55"/>
+            <path d="M6 8.5h7.5M10.5 15.5H18" stroke="var(--accent-amber)" stroke-width="2" stroke-linecap="round"/>
+            <path d="M6 15.5h2M16 8.5h2" stroke="var(--accent-cyan)" stroke-width="2" stroke-linecap="round"/>
+            <circle cx="12" cy="12" r="2" fill="var(--accent-emerald)"/>
+          </svg>
+        </span>
+        <span class="brand-name">qwen4-lb2</span>
+        <span class="brand-tag">1.0 bpp</span>
+      </a>
+
+      <nav class="site-nav" aria-label="Primary navigation">
+        <a href="#overview">Overview</a>
+        <a href="#quality">Quality</a>
+        <a href="#architecture">Architecture</a>
+        <a href="#throughput">Throughput</a>
+        <a href="#mtp">MTP</a>
+        <a href="#research">Research</a>
+        <a href="#quickstart">Quickstart</a>
+      </nav>
+
+      <div class="header-actions">
+        <button id="theme-toggle" class="icon-btn" type="button" aria-label="Toggle light and dark theme" title="Toggle light/dark theme">
+          <svg class="icon-sun" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="4"/>
+            <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/>
+          </svg>
+          <svg class="icon-moon" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
+          </svg>
+        </button>
+
+        <a class="header-link" href="demo/" aria-label="Browser demo">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="3" y="4" width="18" height="16" rx="2"/>
+            <path d="M10 9.5v5l4.5-2.5z" fill="currentColor"/>
+          </svg>
+          <span>Browser demo</span>
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <section id="overview" class="hero">
+      <div class="hero-grid-bg" aria-hidden="true"></div>
+      <div class="container hero-inner">
+        <div class="hero-top">
+          <div class="hero-badge">
+            <span class="status-dot" aria-hidden="true"></span>
+            <span>Rust + CUDA / ROCm / Vulkan | 1.0 bpp</span>
+          </div>
+
+          <h1 class="hero-title">1-Bit Qwen4-35B-A3B Inference &amp; End-to-End QAT</h1>
+
+          <p class="hero-subtitle">
+            LittleBit-2 dual-path 1.0 bpp binary quantization for Qwen4-35B-A3B implemented in a native Rust GPU runtime.
+            Pairs zero-sync CUDA/HIP/Vulkan decode kernels and 2x GPU KL-distilled QAT with built-in
+            Multi-Token Prediction (MTP) speculative decoding inside a 24 GB VRAM footprint.
+          </p>
+
+          <div class="hero-actions">
+            <a class="btn btn-primary" href="#quickstart">Quickstart CLI</a>
+            <a class="btn btn-secondary" href="#quality">Quality &amp; KL Drift</a>
+            <a class="btn btn-ghost" href="demo/">
+              <span>Browser demo</span>
+              <span class="arrow" aria-hidden="true">-&gt;</span>
+            </a>
+          </div>
+        </div>
+
+        <div id="hero-stats" class="stats-grid" aria-live="polite"></div>
+      </div>
+    </section>
+
+    <section id="quality" class="section">
+      <div class="container">
+        <div class="section-header">
+          <div class="section-kicker">01 / QUALITY &amp; TEACHER KL DRIFT</div>
+          <h2 class="section-title">Quality &amp; Teacher KL Drift</h2>
+          <p class="section-lead">
+            End-to-end 1.0 bpp QAT recovery on WikiText-2, C4 and CPython evaluation text and on Val64,
+            tracking log-scale perplexity, full-vocabulary teacher KL divergence (nats), and Top-1 agreement against
+            the BF16 Qwen4-35B-A3B teacher. Val64 is not held out at the document level: its 64 windows are cut
+            from the same document streams as the QAT training windows, so it measures in-distribution fit.
+            Data sets prepared after 2026-12-23 keep validation and training documents apart.
+          </p>
+        </div>
+
+        <div class="toolbar">
+          <span class="toolbar-label">Evaluation Domain</span>
+          <div id="ppl-domain-tabs" class="tab-group">
+            <button type="button" class="tab-btn active" aria-pressed="true" data-domain="wt2">WikiText-2</button>
+            <button type="button" class="tab-btn" aria-pressed="false" data-domain="c4">C4</button>
+            <button type="button" class="tab-btn" aria-pressed="false" data-domain="py">CPython</button>
+            <button type="button" class="tab-btn" aria-pressed="false" data-domain="val">Val64</button>
+          </div>
+        </div>
+
+        <div class="charts-grid-2">
+          <article class="panel chart-panel">
+            <div class="panel-head">
+              <div>
+                <h3 class="panel-title">Perplexity Progression (Log Scale)</h3>
+                <p class="panel-subtitle">BF16 Teacher vs v4, v7, v8, v9-stage1 and v10-stage1 1.0 bpp students</p>
+              </div>
+              <span class="mono-pill pill-cyan">Lower is better</span>
+            </div>
+            <div id="chart-ppl" class="chart-box"></div>
+          </article>
+
+          <article class="panel chart-panel">
+            <div class="panel-head">
+              <div>
+                <h3 class="panel-title">Teacher KL Drift &amp; Top-1 Agreement</h3>
+                <p class="panel-subtitle">Full 248K-vocab KL divergence (nats) vs argmax match (%)</p>
+              </div>
+              <span class="mono-pill pill-emerald">KL -&gt; 0 | Top-1 -&gt; 100%</span>
+            </div>
+            <div id="chart-kl" class="chart-box"></div>
+          </article>
+        </div>
+
+        <article class="panel table-panel">
+          <div class="panel-head">
+            <div>
+              <h3 class="panel-title">Checkpoint Comparison Matrix</h3>
+              <p class="panel-subtitle">Perplexity, teacher KL divergence, and Top-1 agreement across training milestones</p>
+            </div>
+            <span class="mono-pill">248,320 vocab</span>
+          </div>
+          <div class="table-scroll">
+            <table id="quality-table" class="data-table">
+              <thead>
+                <tr>
+                  <th scope="col">Checkpoint</th>
+                  <th scope="col" class="num">WT2 PPL</th>
+                  <th scope="col" class="num">C4 PPL</th>
+                  <th scope="col" class="num">CPython PPL</th>
+                  <th scope="col" class="num">Val64 PPL</th>
+                  <th scope="col" class="num">KL Drift (nats)</th>
+                  <th scope="col" class="num">Top-1 Agree</th>
+                  <th scope="col">Notes</th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+          <p id="quality-note" class="panel-note" hidden></p>
+        </article>
+
+        <div class="subsection">
+          <div class="subsection-head">
+            <h3 class="subsection-title">Zero-Shot QA &amp; Needle-in-a-Haystack Retrieval</h3>
+            <span class="subsection-meta">Development panels of factual, arithmetic and context retrieval probes</span>
+          </div>
+          <div id="qa-grid" class="card-grid"></div>
+          <p id="qa-note" class="panel-note" hidden></p>
+        </div>
+
+        <article class="panel table-panel" style="margin-top:24px">
+          <div class="panel-head">
+            <div>
+              <h3 class="panel-title">Head-to-Head Standard LLM Benchmarks vs Original BF16</h3>
+              <p class="panel-subtitle">Same prompts and scoring for Pre-QAT v7, 1.0 bpp v10-stage1 and the BF16 Qwen4-35B-A3B teacher</p>
+            </div>
+            <span class="mono-pill pill-emerald">66.0% 4-bench retention<sup>†</sup></span>
+          </div>
+          <div id="chart-h2h" class="chart-box chart-box-wide" style="margin-bottom:16px"></div>
+          <div class="table-scroll">
+            <table id="h2h-table" class="data-table">
+              <thead>
+                <tr>
+                  <th scope="col">Benchmark</th>
+                  <th scope="col">Metric</th>
+                  <th scope="col" class="num">v7 Pre-QAT</th>
+                  <th scope="col" class="num">v10-stage1 (1.0 bpp)</th>
+                  <th scope="col" class="num">QAT Gain</th>
+                  <th scope="col" class="num">Original BF16</th>
+                  <th scope="col" class="num">Retention</th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+          <p class="panel-note">
+            Each benchmark scores the first 200 items of its split (MMLU: 200 evenly spaced items), so one standard
+            error is about 3.4 points; GSM8K uses 50 items (about 6.3 points) and was not run on the teacher. An
+            earlier GSM8K run of v10-stage1 with unrecorded settings scored 16 of 50. The QAT
+            data includes GSM8K training problems (new data sets only with <code>--gsm8k-train</code>), and GSM8K
+            answers fall back to the last number in the output when the <code>####</code> marker is missing. These
+            HellaSwag scores upper-cased only the first letter of <code>ctx_b</code>; lm-eval's
+            <code>capitalize()</code>, used since 2026-12-23, builds the same context for all 10,042 validation items.
+          </p>
+        </article>
+
+        <aside class="upcoming-banner" aria-label="Next engineering milestones">
+          <div class="upcoming-head">
+            <span class="mono-pill pill-amber">NEXT MILESTONES</span>
+            <h3 class="upcoming-title">Queued Quality &amp; Speculative Throughput Upgrades</h3>
+          </div>
+          <p class="upcoming-copy">
+            Next experiments targeting higher MMLU/ARC retention at 1.0 bpp and graph-captured speculative verification:
+          </p>
+          <div id="upcoming-benchmarks" class="bench-pills"></div>
+        </aside>
+      </div>
+    </section>
+
+    <section id="architecture" class="section">
+      <div class="container">
+        <div class="section-header">
+          <div class="section-kicker">02 / ARCHITECTURE &amp; 1.0 BPP COMPRESSION</div>
+          <h2 class="section-title">Architecture &amp; 1.0 bpp Compression</h2>
+          <p class="section-lead">
+            Qwen4-35B-A3B stacks 4-stream Hyper-Connections over 30 Gated DeltaNet layers, 10 QSA attention layers,
+            a 256-expert sparse MoE, and host-mmapped PLE n-grams. The GDN and attention projections, the shared
+            expert and all routed experts are factorized with LittleBit-2 dual-path binary sign matrices; the
+            embeddings, output head, router, hyper-connections, GDN <code>in_proj_a/b</code>, QSA indexer and PLE
+            block stay in BF16.
+          </p>
+        </div>
+
+        <article class="panel diagram-panel">
+          <div class="panel-head">
+            <div>
+              <h3 class="panel-title">Hybrid Block Topology &amp; LittleBit-2 Dual-Path Factorization</h3>
+              <p class="panel-subtitle">4-stream residual routing, sparse MoE + host-mapped PLE, and 1-bit dual-path GEMV</p>
+            </div>
+            <span class="mono-pill pill-amber">arXiv:2603.00042</span>
+          </div>
+
+          <div class="diagram-wrap">
+            <svg class="arch-svg" viewBox="0 0 1120 432" role="img" aria-label="Diagram of Qwen4-35B-A3B hybrid block and LittleBit-2 dual-path binary decomposition">
+              <defs>
+                <marker id="arrow-muted" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                  <path d="M1 1.5L8.5 5L1 8.5" fill="none" stroke="var(--text-muted)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+                </marker>
+                <marker id="arrow-amber" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                  <path d="M1 1.5L8.5 5L1 8.5" fill="none" stroke="var(--accent-amber)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+                </marker>
+                <marker id="arrow-cyan" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                  <path d="M1 1.5L8.5 5L1 8.5" fill="none" stroke="var(--accent-cyan)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+                </marker>
+                <marker id="arrow-emerald" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                  <path d="M1 1.5L8.5 5L1 8.5" fill="none" stroke="var(--accent-emerald)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+                </marker>
+              </defs>
+
+              <!-- Left frame: Qwen4-35B-A3B Hybrid Block -->
+              <rect x="12" y="12" width="590" height="408" rx="10" fill="var(--bg-code)" stroke="var(--border-hairline)" stroke-width="1.2"/>
+              <text x="30" y="38" class="svg-kicker">A. QWEN4-35B-A3B HYBRID LAYER BLOCK (40 LAYERS)</text>
+
+              <!-- 4-Stream Hyper-Connections input -->
+              <rect x="30" y="56" width="554" height="50" rx="7" fill="var(--bg-surface)" stroke="var(--border-strong)" stroke-width="1.2"/>
+              <text x="48" y="77" class="svg-node-title">4-Stream Hyper-Connections (HC)</text>
+              <text x="48" y="95" class="svg-node-sub">Dynamic 4-lane residual mixing (H_pre / H_post / H_res)</text>
+              <g transform="translate(460, 68)">
+                <line x1="0" y1="4" x2="104" y2="4" stroke="var(--accent-cyan)" stroke-width="2"/>
+                <line x1="0" y1="11" x2="104" y2="11" stroke="var(--accent-amber)" stroke-width="2"/>
+                <line x1="0" y1="18" x2="104" y2="18" stroke="var(--accent-emerald)" stroke-width="2"/>
+                <line x1="0" y1="25" x2="104" y2="25" stroke="var(--text-secondary)" stroke-width="2"/>
+              </g>
+
+              <!-- Connectors HC -> GDN & QSA -->
+              <path d="M168 106 L168 134" stroke="var(--accent-cyan)" stroke-width="1.6" marker-end="url(#arrow-cyan)"/>
+              <path d="M446 106 L446 134" stroke="var(--accent-amber)" stroke-width="1.6" marker-end="url(#arrow-amber)"/>
+
+              <!-- 30x GDN -->
+              <rect x="30" y="138" width="268" height="78" rx="7" fill="var(--bg-surface)" stroke="var(--accent-cyan)" stroke-width="1.3"/>
+              <rect x="30" y="138" width="4" height="78" rx="2" fill="var(--accent-cyan)"/>
+              <text x="46" y="162" class="svg-node-title">30x Gated DeltaNet (GDN)</text>
+              <text x="46" y="180" class="svg-node-sub">Linear recurrent state update</text>
+              <text x="46" y="198" class="svg-mono-accent" fill="var(--accent-cyan)">FP16 state | O(1) MTP snapshot</text>
+
+              <!-- 10x QSA Attention -->
+              <rect x="316" y="138" width="268" height="78" rx="7" fill="var(--bg-surface)" stroke="var(--accent-amber)" stroke-width="1.3"/>
+              <rect x="316" y="138" width="4" height="78" rx="2" fill="var(--accent-amber)"/>
+              <text x="332" y="162" class="svg-node-title">10x QSA Attention</text>
+              <text x="332" y="180" class="svg-node-sub">Grouped query + top-k indexer</text>
+              <text x="332" y="198" class="svg-mono-accent" fill="var(--accent-amber)">Sparse KV selection | RoPE</text>
+
+              <!-- Connectors GDN/QSA -> MoE -->
+              <path d="M168 216 L168 242 L212 242 L212 252" fill="none" stroke="var(--text-muted)" stroke-width="1.5" marker-end="url(#arrow-muted)"/>
+              <path d="M446 216 L446 242 L212 242" fill="none" stroke="var(--text-muted)" stroke-width="1.5"/>
+
+              <!-- 256-Expert MoE -->
+              <rect x="30" y="256" width="356" height="84" rx="7" fill="var(--bg-surface)" stroke="var(--accent-emerald)" stroke-width="1.3"/>
+              <rect x="30" y="256" width="4" height="84" rx="2" fill="var(--accent-emerald)"/>
+              <text x="46" y="280" class="svg-node-title">256-Expert Sparse MoE + Shared Expert</text>
+              <text x="46" y="298" class="svg-node-sub">Zero-sync GPU route8 (top-8 active) + batched LB2 GEMV</text>
+              <text x="46" y="318" class="svg-mono-accent" fill="var(--accent-emerald)">~3B active params / token | 1.0 bpp resident</text>
+
+              <!-- PLE Host-Mmapped N-Grams -->
+              <rect x="404" y="256" width="180" height="84" rx="7" fill="var(--bg-surface)" stroke="var(--border-strong)" stroke-width="1.2" stroke-dasharray="4 3"/>
+              <text x="418" y="279" class="svg-node-title">PLE N-Grams</text>
+              <text x="418" y="297" class="svg-node-sub">Host-mmapped table</text>
+              <text x="418" y="314" class="svg-node-sub">Zero VRAM bloat</text>
+              <text x="418" y="330" class="svg-mono-accent" fill="var(--text-secondary)">Per-layer embed</text>
+
+              <!-- PLE arrow into residual merge -->
+              <path d="M494 340 L494 378 L420 378" fill="none" stroke="var(--text-muted)" stroke-width="1.5" marker-end="url(#arrow-muted)"/>
+              <path d="M208 340 L208 358" fill="none" stroke="var(--accent-emerald)" stroke-width="1.5" marker-end="url(#arrow-emerald)"/>
+
+              <!-- Output bar -->
+              <rect x="30" y="362" width="386" height="42" rx="7" fill="var(--bg-elevated)" stroke="var(--border-strong)" stroke-width="1.2"/>
+              <text x="46" y="380" class="svg-node-title">4-Stream Update -&gt; 4-Bit Screened 248K LM Head</text>
+              <text x="46" y="396" class="svg-node-sub">Shortlist screen + exact FP16/FP32 top-candidate verify</text>
+
+              <!-- Right frame: LittleBit-2 Dual-Path Binary Decomposition -->
+              <rect x="618" y="12" width="490" height="408" rx="10" fill="var(--bg-code)" stroke="var(--border-hairline)" stroke-width="1.2"/>
+              <text x="636" y="38" class="svg-kicker">B. LITTLEBIT-2 DUAL-PATH 1.0 BPP DECOMPOSITION</text>
+
+              <!-- Formula box -->
+              <rect x="636" y="56" width="454" height="44" rx="7" fill="var(--bg-surface)" stroke="var(--border-strong)" stroke-width="1.2"/>
+              <text x="863" y="83" text-anchor="middle" class="svg-formula">W ~= sum_{p=0,1} diag(u1) sign(U) diag(l) sign(V) diag(v2)</text>
+
+              <!-- Input x -->
+              <rect x="636" y="190" width="46" height="46" rx="7" fill="var(--bg-elevated)" stroke="var(--border-strong)" stroke-width="1.2"/>
+              <text x="659" y="218" text-anchor="middle" class="svg-formula">x</text>
+
+              <!-- Fork to Path 0 and Path 1 -->
+              <path d="M682 213 L700 213 L700 156 L714 156" fill="none" stroke="var(--accent-amber)" stroke-width="1.7" marker-end="url(#arrow-amber)"/>
+              <path d="M682 213 L700 213 L700 272 L714 272" fill="none" stroke="var(--accent-cyan)" stroke-width="1.7" marker-end="url(#arrow-cyan)"/>
+
+              <!-- Path p=0 -->
+              <rect x="718" y="118" width="302" height="76" rx="8" fill="var(--bg-surface)" stroke="var(--accent-amber)" stroke-width="1.3"/>
+              <text x="730" y="137" class="svg-mono-accent" fill="var(--accent-amber)">PATH p = 0 (PRIMARY BINARY FACTOR)</text>
+              <g transform="translate(728, 148)">
+                <rect x="0" y="0" width="46" height="32" rx="5" fill="var(--bg-elevated)" stroke="var(--border-strong)"/>
+                <text x="23" y="20" text-anchor="middle" class="svg-mini-code">v2</text>
+
+                <rect x="54" y="0" width="60" height="32" rx="5" fill="var(--accent-amber-soft)" stroke="var(--accent-amber)"/>
+                <text x="84" y="20" text-anchor="middle" class="svg-mini-code" fill="var(--accent-amber)">sign(V)</text>
+
+                <rect x="122" y="0" width="38" height="32" rx="5" fill="var(--bg-elevated)" stroke="var(--border-strong)"/>
+                <text x="141" y="20" text-anchor="middle" class="svg-mini-code">l</text>
+
+                <rect x="168" y="0" width="60" height="32" rx="5" fill="var(--accent-amber-soft)" stroke="var(--accent-amber)"/>
+                <text x="198" y="20" text-anchor="middle" class="svg-mini-code" fill="var(--accent-amber)">sign(U)</text>
+
+                <rect x="236" y="0" width="46" height="32" rx="5" fill="var(--bg-elevated)" stroke="var(--border-strong)"/>
+                <text x="259" y="20" text-anchor="middle" class="svg-mini-code">u1</text>
+              </g>
+
+              <!-- Path p=1 -->
+              <rect x="718" y="234" width="302" height="76" rx="8" fill="var(--bg-surface)" stroke="var(--accent-cyan)" stroke-width="1.3"/>
+              <text x="730" y="253" class="svg-mono-accent" fill="var(--accent-cyan)">PATH p = 1 (RESIDUAL BINARY FACTOR)</text>
+              <g transform="translate(728, 264)">
+                <rect x="0" y="0" width="46" height="32" rx="5" fill="var(--bg-elevated)" stroke="var(--border-strong)"/>
+                <text x="23" y="20" text-anchor="middle" class="svg-mini-code">v2</text>
+
+                <rect x="54" y="0" width="60" height="32" rx="5" fill="var(--accent-cyan-soft)" stroke="var(--accent-cyan)"/>
+                <text x="84" y="20" text-anchor="middle" class="svg-mini-code" fill="var(--accent-cyan)">sign(V)</text>
+
+                <rect x="122" y="0" width="38" height="32" rx="5" fill="var(--bg-elevated)" stroke="var(--border-strong)"/>
+                <text x="141" y="20" text-anchor="middle" class="svg-mini-code">l</text>
+
+                <rect x="168" y="0" width="60" height="32" rx="5" fill="var(--accent-cyan-soft)" stroke="var(--accent-cyan)"/>
+                <text x="198" y="20" text-anchor="middle" class="svg-mini-code" fill="var(--accent-cyan)">sign(U)</text>
+
+                <rect x="236" y="0" width="46" height="32" rx="5" fill="var(--bg-elevated)" stroke="var(--border-strong)"/>
+                <text x="259" y="20" text-anchor="middle" class="svg-mini-code">u1</text>
+              </g>
+
+              <!-- Sum node + Output y -->
+              <path d="M1020 156 L1056 156 L1056 194" fill="none" stroke="var(--accent-amber)" stroke-width="1.7" marker-end="url(#arrow-amber)"/>
+              <path d="M1020 272 L1056 272 L1056 234" fill="none" stroke="var(--accent-cyan)" stroke-width="1.7" marker-end="url(#arrow-cyan)"/>
+
+              <circle cx="1056" cy="214" r="16" fill="var(--bg-elevated)" stroke="var(--accent-emerald)" stroke-width="1.5"/>
+              <text x="1056" y="220" text-anchor="middle" class="svg-formula" fill="var(--accent-emerald)">+</text>
+
+              <text x="1077" y="219" class="svg-mono-accent" fill="var(--accent-emerald)">y=Wx</text>
+
+              <!-- Bottom spec pills -->
+              <rect x="636" y="336" width="144" height="66" rx="7" fill="var(--bg-surface)" stroke="var(--border-hairline)"/>
+              <text x="648" y="358" class="svg-mono-accent" fill="var(--accent-amber)">1-BIT PACKING</text>
+              <text x="648" y="376" class="svg-node-sub">Wave-packed u32</text>
+              <text x="648" y="391" class="svg-node-sub">Coalesced k_down_v</text>
+
+              <rect x="791" y="336" width="144" height="66" rx="7" fill="var(--bg-surface)" stroke="var(--border-hairline)"/>
+              <text x="803" y="358" class="svg-mono-accent" fill="var(--accent-cyan)">STE + QAT</text>
+              <text x="803" y="376" class="svg-node-sub">Latent U, V trained</text>
+              <text x="803" y="391" class="svg-node-sub">end-to-end w/ KL</text>
+
+              <rect x="946" y="336" width="144" height="66" rx="7" fill="var(--bg-surface)" stroke="var(--border-hairline)"/>
+              <text x="958" y="358" class="svg-mono-accent" fill="var(--accent-emerald)">12/13-BIT MIXER</text>
+              <text x="958" y="376" class="svg-node-sub">Packed scale/mixer</text>
+              <text x="958" y="391" class="svg-node-sub">bandwidth reduction</text>
+            </svg>
+          </div>
+
+          <div class="diagram-caption">
+            <span>Factorization:</span>
+            <code>W ~= sum_{p=0,1} diag(u1) sign(U) diag(l) sign(V) diag(v2)</code>
+          </div>
+        </article>
+
+        <article class="panel footprint-panel">
+          <div class="panel-head">
+            <div>
+              <h3 class="panel-title">Memory &amp; VRAM Footprint Comparison</h3>
+              <p class="panel-subtitle">The teacher needs about 210 GB with all layers resident in FP32. The 1.0 bpp export is 45 GB on disk, 38 GiB of it the host-mapped n-gram table; after loading v4, 15,214 MiB of the 24 GiB RX 7900 XTX remained free. The 1.72 GB BF16 MTP drafter loads only with <code>--mtp</code>.</p>
+            </div>
+            <span class="mono-pill pill-emerald">Fits 24 GB GPU</span>
+          </div>
+          <div id="footprint-viz" class="footprint-viz"></div>
+        </article>
+      </div>
+    </section>
+
+    <section id="throughput" class="section">
+      <div class="container">
+        <div class="section-header">
+          <div class="section-kicker">03 / GPU KERNEL ENGINEERING &amp; THROUGHPUT</div>
+          <h2 class="section-title">GPU Kernel Engineering &amp; Throughput</h2>
+          <p class="section-lead">
+            Custom runtime-compiled CUDA (NVRTC), ROCm (hiprtc), and Vulkan compute kernels written directly in Rust,
+            removing launch bottlenecks and memory-bandwidth stalls on consumer and workstation GPUs.
+          </p>
+        </div>
+
+        <article class="panel chart-panel">
+          <div class="panel-head">
+            <div>
+              <h3 class="panel-title">Single-Token Decode Throughput (tok/s)</h3>
+              <p class="panel-subtitle">Measured decode speed across RX 7900 XTX (HIP / Vulkan) and DGX Spark GB10 (CUDA)</p>
+            </div>
+            <span class="mono-pill pill-amber">Higher is better</span>
+          </div>
+          <div id="chart-throughput" class="chart-box chart-box-wide"></div>
+        </article>
+
+        <div class="subsection">
+          <div class="subsection-head">
+            <h3 class="subsection-title">Kernel &amp; Memory-Path Optimizations</h3>
+            <span class="subsection-meta">Core techniques driving resident 1.0 bpp throughput</span>
+          </div>
+          <div id="opt-grid" class="card-grid card-grid-3"></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="mtp" class="section">
+      <div class="container">
+        <div class="section-header">
+          <div class="section-kicker">04 / BUILT-IN MTP SPECULATIVE DECODING</div>
+          <h2 class="section-title">Built-In MTP Speculative Decoding</h2>
+          <p class="section-lead">
+            Drafts from Qwen4's native Multi-Token Prediction (MTP) weights with FR-Spec vocabulary prefix pruning,
+            verifies them greedily over the full vocabulary, and rolls recurrent state back in O(1). Every emitted
+            token is the target model's full-vocabulary argmax. A verify pass adds in a different order than
+            single-token decoding, so nearly equal logits, routed experts or attention groups can resolve
+            differently. Output can therefore differ from decoding without drafts.
+          </p>
+        </div>
+
+        <div class="charts-grid-2">
+          <article class="panel chart-panel">
+            <div class="panel-head">
+              <div>
+                <h3 class="panel-title">MTP Acceptance Rate &amp; Tokens / Step</h3>
+                <p class="panel-subtitle">Code K=2, Code K=3, and Prose K=2 with greedy verification</p>
+              </div>
+              <span class="mono-pill pill-emerald">Full-vocabulary verification</span>
+            </div>
+            <div id="chart-mtp" class="chart-box"></div>
+          </article>
+
+          <article class="panel chart-panel">
+            <div class="panel-head">
+              <div>
+                <h3 class="panel-title">FR-Spec Vocab Prefix Coverage (32K vs 64K)</h3>
+                <p class="panel-subtitle">Qwen4 BPE prefix hit rate across WikiText-2, C4, CPython, and Val64</p>
+              </div>
+              <span class="mono-pill pill-cyan">3.8x fewer draft head reads</span>
+            </div>
+            <div id="chart-frspec" class="chart-box"></div>
+          </article>
+        </div>
+
+        <div class="subsection">
+          <div class="subsection-head">
+            <h3 class="subsection-title">MTP Runtime Architecture</h3>
+            <span class="subsection-meta">Speculative execution inside the hybrid GDN/QSA runtime</span>
+          </div>
+          <div class="card-grid card-grid-4">
+            <article class="info-card">
+              <div class="card-tag tag-cyan">STATE ROLLBACK</div>
+              <h4 class="card-title">O(1) GDN &amp; PLE Snapshots</h4>
+              <p class="card-body">
+                Saves compact Gated DeltaNet recurrent states and PLE cursors prior to batch verification so rejected
+                draft tokens roll back in O(1) without recomputing attention prefixes.
+              </p>
+            </article>
+
+            <article class="info-card">
+              <div class="card-tag tag-amber">CONTROLLER</div>
+              <h4 class="card-title">AIMD Adaptive Depth</h4>
+              <p class="card-body">
+                Additive-Increase / Multiplicative-Decrease scheduling tunes draft length K online from acceptance
+                streaks, scaling up on structured code and backing off on high-entropy prose.
+              </p>
+            </article>
+
+            <article class="info-card">
+              <div class="card-tag tag-emerald">FAST PATH</div>
+              <h4 class="card-title">Zero-Weight N-Gram Fast Path</h4>
+              <p class="card-body">
+                Prompt-lookup n-gram matching proposes exact token continuations from recent context with zero weight
+                reads, accelerating repetitive edits or operating standalone via <code>--ngram-draft</code>.
+              </p>
+            </article>
+
+            <article class="info-card">
+              <div class="card-tag tag-cyan">DRAFTER KERNEL</div>
+              <h4 class="card-title">BF16 Zero-Sync Dense MTP MoE</h4>
+              <p class="card-body">
+                The 1.72 GB BF16 MTP head runs its MoE layer and the FR-Spec 64K prefix argmax on the GPU. Each draft
+                step and each verification pass read their tokens back to the host.
+              </p>
+            </article>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="research" class="section">
+      <div class="container">
+        <div class="section-header">
+          <div class="section-kicker">05 / RESEARCH BRIEFS &amp; ENGINEERING NOTES</div>
+          <h2 class="section-title">Research Briefs</h2>
+          <p class="section-lead">
+            Technical reports, quantization ablations, kernel profiling logs, and training notes kept in the source
+            repository. The repository is private, so the documents are listed without links.
+          </p>
+        </div>
+
+        <div id="research-grid" class="card-grid card-grid-3"></div>
+      </div>
+    </section>
+
+    <section id="quickstart" class="section">
+      <div class="container">
+        <div class="section-header">
+          <div class="section-kicker">06 / QUICKSTART &amp; CLI</div>
+          <h2 class="section-title">Quickstart &amp; CLI</h2>
+          <p class="section-lead">
+            The source repository is private and the student weights are not published yet, so these commands show how
+            the runtime is used by those with access. The <a href="demo/">browser demo</a> self-test runs without either.
+          </p>
+        </div>
+
+        <div class="cli-grid">
+          <article class="code-card">
+            <div class="code-card-head">
+              <div>
+                <span class="code-step">01</span>
+                <h3 class="code-title">Build Native Rust Runtime</h3>
+              </div>
+              <button type="button" class="copy-btn" data-copy-target="cmd-build">Copy</button>
+            </div>
+            <pre><code id="cmd-build"># in a checkout of the source
+cargo build --release</code></pre>
+            <p class="code-note">Loads CUDA (NVRTC/cuBLAS), ROCm (hiprtc/hipBLAS), or Vulkan dynamically at runtime.</p>
+          </article>
+
+          <article class="code-card">
+            <div class="code-card-head">
+              <div>
+                <span class="code-step">02</span>
+                <h3 class="code-title">Mixed-Precision Decode + FP16 State</h3>
+              </div>
+              <button type="button" class="copy-btn" data-copy-target="cmd-generate">Copy</button>
+            </div>
+            <pre><code id="cmd-generate">lb2 generate \
+  --model runs/v9-stage1 \
+  --fp16 --mixer12 --fp16-state \
+  --prompt "Explain LittleBit-2 dual-path 1-bit quantization."</code></pre>
+            <p class="code-note">Enables FP16 head/mixer weights, 12-bit packed mixers, and FP16 GDN recurrent state.</p>
+          </article>
+
+          <article class="code-card">
+            <div class="code-card-head">
+              <div>
+                <span class="code-step">03</span>
+                <h3 class="code-title">MTP Speculative Decode</h3>
+              </div>
+              <button type="button" class="copy-btn" data-copy-target="cmd-mtp">Copy</button>
+            </div>
+            <pre><code id="cmd-mtp">lb2 generate \
+  --model runs/v9-stage1 \
+  --fp16 --mixer12 --fp16-state \
+  --mtp 2 --mtp-topv 65536 \
+  --prompt "Write a lock-free ring buffer in Rust:"</code></pre>
+            <p class="code-note">Activates built-in MTP drafter (K=2) with FR-Spec 64K vocab prefix and full-vocabulary greedy verification.</p>
+          </article>
+
+          <article class="code-card">
+            <div class="code-card-head">
+              <div>
+                <span class="code-step">04</span>
+                <h3 class="code-title">2x GPU QAT, KL Drift &amp; MTP Alignment</h3>
+              </div>
+              <button type="button" class="copy-btn" data-copy-target="cmd-qat">Copy</button>
+            </div>
+            <pre><code id="cmd-qat"># End-to-end 2x GPU QAT with teacher KL distillation
+python3 scripts/qat_train.py --help
+
+# Full-vocabulary KL drift &amp; Top-1 agreement evaluation
+python3 scripts/eval_kl_drift.py --help
+
+# Align built-in BF16 MTP drafter to quantized student
+python3 scripts/align_mtp.py --help</code></pre>
+            <p class="code-note">PyTorch and Rust training, distillation, and alignment scripts under <code>scripts/</code>.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <div class="footer-left">
+        <span class="footer-brand">qwen4-lb2</span>
+        <span class="footer-sep" aria-hidden="true">/</span>
+        <span class="footer-meta">Rust + GPU 1-bit inference &amp; QAT engine, Apache-2.0</span>
+      </div>
+
+      <div class="footer-links">
+        <span>maci0/qwen4-lb2 (private repository)</span>
+        <a href="https://arxiv.org/abs/2603.00042" target="_blank" rel="noopener noreferrer">arXiv:2603.00042</a>
+        <a href="https://huggingface.co/Qwen/Qwen4-35B-A3B" target="_blank" rel="noopener noreferrer">Qwen/Qwen4-35B-A3B</a>
+      </div>
+    </div>
+  </footer>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>

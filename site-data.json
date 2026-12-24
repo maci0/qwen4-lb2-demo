@@ -1,0 +1,478 @@
+{
+  "project": {
+    "name": "qwen4-lb2",
+    "tagline": "1.0 bpp LittleBit-2 quantization, end-to-end QAT, and native CUDA/HIP/Vulkan inference for Qwen4-35B-A3B in Rust.",
+    "paperUrl": "https://arxiv.org/abs/2603.00042",
+    "modelUrl": "https://huggingface.co/Qwen/Qwen4-35B-A3B",
+    "version": "0.3.0"
+  },
+  "heroStats": [
+    {
+      "label": "Bit Budget",
+      "value": "1.0 bpp",
+      "detail": "Dual-path LittleBit-2 binary factorization (including FP16 scales); the 45 GB export runs on one 24 GB GPU with its 38 GiB n-gram PLE table host-mapped."
+    },
+    {
+      "label": "Decode Speed",
+      "value": "230.31 tok/s",
+      "detail": "Median of seven runs on an AMD RX 7900 XTX with Vulkan and mixed FP16 (range 223.71 to 235.07); all 256 tokens of each run equal the ROCm/HIP output. 276.5 tok/s† was reported with --mixer12 --fp16-state added, and a peak of 128.41 tok/s† on an NVIDIA DGX Spark GB10 with CUDA."
+    },
+    {
+      "label": "WikiText-2 / CPython (v10)",
+      "value": "12.80 / 3.56",
+      "detail": "Down from 24.63 / 45.86 (v7 PTQ) and 23.49 / 340.30 (v4 PTQ) after 10.5M-token end-to-end QAT; C4 Web hits 16.98 PPL (62.52% top-1 teacher match).",
+      "unsourced": true
+    },
+    {
+      "label": "Head-to-Head vs BF16",
+      "value": "66.0% ret.",
+      "detail": "46.88% 4-benchmark macro avg vs 71.00% BF16 teacher (Winogrande 62.5%, HellaSwag 55.0%, ARC-C 36.0%, MMLU 34.0%); GSM8K rose from 0.0% to 28.0% (n=50; the QAT data includes GSM8K training problems). One standard error is about 3.4 points at n=200.",
+      "unsourced": true
+    },
+    {
+      "label": "MTP Draft Accept",
+      "value": "87.8%",
+      "detail": "2.33 tok/step on code and 68.3% (1.80 tok/step) on prose using native 1.72 GB BF16 mtp.safetensors; a match with greedy decoding without drafts was reported but not logged, and is not guaranteed. These MTP runs measured 81.56 and 70.67 tok/s; v10-stage1 decodes at 126.17 tok/s without MTP.",
+      "unsourced": true
+    }
+  ],
+  "architecture": {
+    "layers": 40,
+    "gdnLayers": 30,
+    "attnLayers": 10,
+    "experts": 256,
+    "activeExperts": 8,
+    "hcStreams": 4,
+    "vocab": 248320,
+    "ngramEntries": "20.5B",
+    "bpp": "1.0"
+  },
+  "qualityProgression": [
+    {
+      "id": "teacher",
+      "label": "BF16 Teacher",
+      "stage": "Reference",
+      "wt2_ppl": 7.179,
+      "wt2_kl": 0.0,
+      "wt2_top1": 100.0,
+      "c4_ppl": 11.228,
+      "c4_kl": 0.0,
+      "c4_top1": 100.0,
+      "py_ppl": 1.436,
+      "py_kl": 0.0,
+      "py_top1": 100.0,
+      "val_ppl": 5.954,
+      "val_kl": 0.0,
+      "val_top1": 100.0,
+      "unsourced": true
+    },
+    {
+      "id": "v4",
+      "label": "v4 (Layerwise PTQ)",
+      "stage": "Layerwise PTQ",
+      "wt2_ppl": 23.493,
+      "wt2_kl": 1.5991,
+      "wt2_top1": 51.36,
+      "c4_ppl": 35.605,
+      "c4_kl": 1.5377,
+      "c4_top1": 48.65,
+      "py_ppl": 340.296,
+      "py_kl": 5.5717,
+      "py_top1": 22.06,
+      "val_ppl": 48.381,
+      "val_kl": 2.9424,
+      "val_top1": 40.76,
+      "unsourced": true
+    },
+    {
+      "id": "v7",
+      "label": "v7 (Refined PTQ)",
+      "stage": "Pre-QAT Mixer Distill",
+      "wt2_ppl": 24.634,
+      "wt2_kl": 1.6417,
+      "wt2_top1": 50.29,
+      "c4_ppl": 33.553,
+      "c4_kl": 1.5024,
+      "c4_top1": 49.39,
+      "py_ppl": 45.862,
+      "py_kl": 3.5697,
+      "py_top1": 37.52,
+      "val_ppl": 29.539,
+      "val_kl": 2.5459,
+      "val_top1": 44.57,
+      "unsourced": true
+    },
+    {
+      "id": "v8-s2-35_40",
+      "label": "v8-s2-35_40 (1M QAT)",
+      "stage": "1M-tok QAT",
+      "wt2_ppl": 14.989,
+      "wt2_kl": 1.1599,
+      "wt2_top1": 58.05,
+      "c4_ppl": 19.576,
+      "c4_kl": 0.9614,
+      "c4_top1": 59.21,
+      "py_ppl": 4.435,
+      "py_kl": 1.2447,
+      "py_top1": 69.08,
+      "val_ppl": 5.7,
+      "val_kl": 0.8303,
+      "val_top1": null,
+      "unsourced": true
+    },
+    {
+      "id": "v9-stage1",
+      "label": "v9-stage1 (4M QAT)",
+      "stage": "4M-tok End-to-End QAT",
+      "wt2_ppl": 13.611,
+      "wt2_kl": 1.0631,
+      "wt2_top1": 59.48,
+      "c4_ppl": 17.726,
+      "c4_kl": 0.8585,
+      "c4_top1": 61.58,
+      "py_ppl": 3.638,
+      "py_kl": 1.0499,
+      "py_top1": 72.4,
+      "val_ppl": 5.213,
+      "val_kl": 0.6964,
+      "val_top1": 73.12,
+      "unsourced": true
+    },
+    {
+      "id": "v10-stage1",
+      "label": "v10-stage1 (10.5M QAT)",
+      "stage": "10.5M-tok End-to-End QAT",
+      "wt2_ppl": 12.799,
+      "wt2_kl": 1.0061,
+      "wt2_top1": 60.73,
+      "c4_ppl": 16.979,
+      "c4_kl": 0.8129,
+      "c4_top1": 62.52,
+      "py_ppl": 3.557,
+      "py_kl": 1.0259,
+      "py_top1": 72.68,
+      "val_ppl": 5.196,
+      "val_kl": 0.6775,
+      "val_top1": 73.31,
+      "unsourced": true
+    }
+  ],
+  "headToHeadBenchmarks": [
+    {
+      "name": "ARC-Challenge",
+      "metric": "acc_norm (n=200)",
+      "v7": 25.0,
+      "v10": 36.0,
+      "teacher": 58.5,
+      "retention": 61.5,
+      "unsourced": true
+    },
+    {
+      "name": "HellaSwag",
+      "metric": "acc_norm (n=200)",
+      "v7": 43.0,
+      "v10": 55.0,
+      "teacher": 74.0,
+      "retention": 74.3,
+      "unsourced": true
+    },
+    {
+      "name": "Winogrande",
+      "metric": "acc (n=200)",
+      "v7": 60.0,
+      "v10": 62.5,
+      "teacher": 71.0,
+      "retention": 88.0,
+      "unsourced": true
+    },
+    {
+      "name": "MMLU (5-shot)",
+      "metric": "acc (n=200)",
+      "v7": 29.0,
+      "v10": 34.0,
+      "teacher": 80.5,
+      "retention": 42.2,
+      "unsourced": true
+    },
+    {
+      "name": "GSM8K (4-shot)",
+      "metric": "exact match (n=50)",
+      "v7": 0.0,
+      "v10": 28.0,
+      "teacher": null,
+      "retention": null
+    }
+  ],
+  "qaResults": [
+    {
+      "model": "v4 (Layerwise PTQ)",
+      "stdExact": "0/8",
+      "stdSemantic": "0/8",
+      "addSemantic": "Not run",
+      "loops": "6/8 std"
+    },
+    {
+      "model": "v7 (Refined PTQ, Pre-QAT)",
+      "stdExact": "0/8",
+      "stdSemantic": "0/8",
+      "addSemantic": "0/16 exact",
+      "loops": "6/8 std, 9/16 add"
+    },
+    {
+      "model": "v8-s2-35_40 (1M-tok QAT)",
+      "stdExact": "Not split",
+      "stdSemantic": "22/24 combined",
+      "addSemantic": "Included in 22/24",
+      "loops": "0/24",
+      "unsourced": true
+    },
+    {
+      "model": "v9-stage1 (4M-tok QAT)",
+      "stdExact": "6/8 (12/24 total)",
+      "stdSemantic": "8/8 (incl. 1,245-tok and 2,445-tok KELP-719)",
+      "addSemantic": "14/16 (6/16 exact, 22/24 total)",
+      "loops": "0/24",
+      "unsourced": true
+    },
+    {
+      "model": "v10-stage1 (10.5M-tok QAT)",
+      "stdExact": "6/8 (13/24 total)",
+      "stdSemantic": "8/8 (incl. 1,245-tok and 2,445-tok KELP-719)",
+      "addSemantic": "14/16 (7/16 exact, 22/24 total)",
+      "loops": "0/24",
+      "unsourced": true
+    }
+  ],
+  "throughput": [
+    {
+      "hardware": "AMD RX 7900 XTX",
+      "backend": "Vulkan",
+      "mode": "--fp16 --mixer12 --fp16-state",
+      "model": "v4",
+      "tokPerSec": 276.5,
+      "notes": "3.62 ms/tok on perf/vulkan-setup branch (commit 756599d); highest measured single-token decode.",
+      "unsourced": true
+    },
+    {
+      "hardware": "AMD RX 7900 XTX",
+      "backend": "Vulkan (experimental)",
+      "mode": "Mixed FP16",
+      "model": "v4",
+      "tokPerSec": 230.31,
+      "notes": "7-run median over 240 timed steps; 256/256 exact token and winning-score parity with HIP."
+    },
+    {
+      "hardware": "AMD RX 7900 XTX",
+      "backend": "ROCm/HIP",
+      "mode": "--fp16 --mixer12 --fp16-state",
+      "model": "v4",
+      "tokPerSec": 223.9,
+      "notes": "4.47 ms/tok on perf/vulkan-setup branch (commit 756599d).",
+      "unsourced": true
+    },
+    {
+      "hardware": "AMD RX 7900 XTX",
+      "backend": "Vulkan (experimental)",
+      "mode": "FP32",
+      "model": "v4",
+      "tokPerSec": 219.42,
+      "notes": "7-run median over 240 timed steps; 256/256 exact token and winning-score parity with HIP."
+    },
+    {
+      "hardware": "AMD RX 7900 XTX",
+      "backend": "ROCm/HIP",
+      "mode": "Mixed FP16 + --mixer12",
+      "model": "v4",
+      "tokPerSec": 216.7,
+      "notes": "6 warm sessions, 95 serial decode steps; opt-in 12-bit layer mixers save 48.25 MiB."
+    },
+    {
+      "hardware": "AMD RX 7900 XTX",
+      "backend": "ROCm/HIP",
+      "mode": "FP32",
+      "model": "v4",
+      "tokPerSec": 213.01,
+      "notes": "12 warm sessions pooled median, 95 serial decode steps with HIP graph replay."
+    },
+    {
+      "hardware": "AMD RX 7900 XTX",
+      "backend": "ROCm/HIP",
+      "mode": "Mixed FP16",
+      "model": "v4",
+      "tokPerSec": 212.51,
+      "notes": "12 warm sessions pooled median, 95 serial decode steps; FP16 head/mixer weights with FP32 accumulation."
+    },
+    {
+      "hardware": "NVIDIA DGX Spark GB10",
+      "backend": "CUDA",
+      "mode": "--fp16 --mixer12 --fp16-state",
+      "model": "v4",
+      "tokPerSec": 129.5,
+      "notes": "7.72 ms/tok on perf/vulkan-setup branch (commit 756599d).",
+      "unsourced": true
+    },
+    {
+      "hardware": "NVIDIA DGX Spark GB10",
+      "backend": "CUDA",
+      "mode": "--fp16 --mixer12 --fp16-state (Peak)",
+      "model": "v9-stage1",
+      "tokPerSec": 128.41,
+      "notes": "Peak on code/short prompt after coalesced k_down_v and single-exp route8.",
+      "unsourced": true
+    },
+    {
+      "hardware": "NVIDIA DGX Spark GB10",
+      "backend": "CUDA",
+      "mode": "--fp16 --mixer12 --fp16-state",
+      "model": "v9-stage1",
+      "tokPerSec": 125.61,
+      "notes": "7-run median on diverse prose prompts; unified memory 273 GB/s LPDDR5X.",
+      "unsourced": true
+    },
+    {
+      "hardware": "NVIDIA DGX Spark GB10",
+      "backend": "CUDA",
+      "mode": "FP32",
+      "model": "v9-stage1",
+      "tokPerSec": 116.94,
+      "notes": "7-run median on diverse prose prompts (120.2 tok/s on v4).",
+      "unsourced": true
+    }
+  ],
+  "mtpSpecs": [
+    {
+      "workload": "Code (v10-stage1)",
+      "config": "MTP K=2, FR-Spec --mtp-topv 65536 (36/41 accepted, 81.56 tok/s)",
+      "acceptPct": 87.8,
+      "tokPerStep": 2.33,
+      "unsourced": true
+    },
+    {
+      "workload": "Code (v9-stage1)",
+      "config": "MTP K=3, FR-Spec --mtp-topv 32768 (36/45 accepted, 79.34 tok/s)",
+      "acceptPct": 80.0,
+      "tokPerStep": 2.33,
+      "unsourced": true
+    },
+    {
+      "workload": "Prose (v10-stage1)",
+      "config": "MTP K=2, FR-Spec --mtp-topv 65536 (28/41 accepted, 70.67 tok/s)",
+      "acceptPct": 68.3,
+      "tokPerStep": 1.8,
+      "unsourced": true
+    }
+  ],
+  "frSpecCoverage": [
+    {
+      "prefix": "32K",
+      "wt2": 90.4,
+      "c4": 92.0,
+      "cpython": 95.0,
+      "val64": 90.9,
+      "unsourced": true
+    },
+    {
+      "prefix": "64K",
+      "wt2": 96.2,
+      "c4": 97.1,
+      "cpython": 98.5,
+      "val64": 95.0,
+      "unsourced": true
+    }
+  ],
+  "optimizations": [
+    {
+      "area": "Quantization",
+      "title": "Dual-Path LittleBit-2 Factorization",
+      "impact": "1.0 bpp on one 24 GB GPU",
+      "detail": "Represents each linear and MoE expert weight as sum_{p=0,1} diag(u1) sign(U) diag(l) sign(V) diag(v2) at 1.0 bit per weight including FP16 scales via truncated SVD, 50-iter Joint-ITQ, and Dual-SVID, with the 20.5B-entry n-gram PLE table host-mmapped."
+    },
+    {
+      "area": "Training",
+      "title": "End-to-End Teacher-Logit KL QAT (v10-stage1)",
+      "impact": "WT2 12.80, C4 16.98, GSM8K 0% -> 28%",
+      "detail": "10.5M-token end-to-end distillation against BF16 teacher logits drops WikiText-2 PPL from 24.634 to 12.799, C4 Web from 33.553 to 16.979, CPython from 45.862 to 3.557, and lifts 4-bench standard LLM macro accuracy from 39.25% to 46.88%.",
+      "unsourced": true
+    },
+    {
+      "area": "Speculative Decoding",
+      "title": "Native Qwen4 MTP Drafter + O(1) State Snapshots",
+      "impact": "87.8% code accept, 2.33 tok/step",
+      "detail": "Uses native MtpLayerHC (31 tensors, 1.72 GB BF16), zero-CPU-sync BF16 dense MTP MoE (lb2-mtp4), AIMD adaptive draft depth, and O(1) GDN/PLE recurrent-state snapshots for zero-replay rollback. Each emitted token is the target's full-vocabulary argmax; verify passes add in a different order, so near ties can resolve differently than without drafts.",
+      "unsourced": true
+    },
+    {
+      "area": "Speculative Decoding",
+      "title": "FR-Spec Top-V Draft Masking & N-Gram Lookup",
+      "impact": "3.8x-7.6x fewer draft lm_head bytes (0 extra VRAM)",
+      "detail": "Applies --mtp-topv 32768 or 65536 (token coverage in the MTP section) to cut draft head traffic from 254 MB to 33-67 MB with full 248,320-vocab verification, paired with a zero-weight --ngram-draft prompt-lookup drafter."
+    },
+    {
+      "area": "GPU Kernels",
+      "title": "Two-Stage Vocabulary Screening & Compact Mixers",
+      "impact": "230.31 tok/s on RX 7900 XTX (Vulkan)",
+      "detail": "Lossless 12-bit/11-bit vocabulary packing with 4-bit/2-bit exact-bound greedy screening, opt-in 12-bit layer mixers (--mixer12, -48.25 MiB on v4), FP16 GDN recurrent state (--fp16-state), graph replay, and Vulkan compute decode."
+    },
+    {
+      "area": "CUDA Runtime",
+      "title": "Coalesced k_down_v & Single-Exp route8",
+      "impact": "77.6 -> 128.41 tok/s peak on GB10",
+      "detail": "Shared-memory coalesced k_down_v loads, single-exp top-8 MoE routing, fused GDN conv/step kernels, and native BF16/FP16 mixer reads lift DGX Spark GB10 from 77.6 tok/s baseline to 125.61 tok/s median prose and 128.41 tok/s peak.",
+      "unsourced": true
+    }
+  ],
+  "researchDocs": [
+    {
+      "title": "Inference Speed Optimizations Brief",
+      "path": "docs/research/inference-speed.md",
+      "summary": "Roofline breakdown of the 1,199 MB/tok decode budget across GB10 and RX 7900 XTX, detailing MTP speculative decoding, 4-bit/6-bit mixer compression, SVD-residual lm_head screening, Blackwell PDL, and Vulkan vs HIP analysis."
+    },
+    {
+      "title": "Pushing 1.0 bpp Quality Toward BF16",
+      "path": "docs/research/quality-1bpp.md",
+      "summary": "Exact PPL and BF16 teacher KL drift progression from v4 PTQ through v9-stage1 QAT, plus roadmap for single-epoch data scaling (v10), on-policy JSD distillation, Lion/PV-Tuning expert updates, and SpinQuant rotations."
+    },
+    {
+      "title": "Techniques Folded In from cwen & FastMTP",
+      "path": "docs/research/cwen-learnings.md",
+      "summary": "Catalog of speculative decoding and hybrid-GDN techniques adopted from maci0/cwen and qwen-fastmtp-rocm: FR-Spec top-V draft masking, AIMD adaptive depth, zero-weight n-gram drafting, O(1) state snapshots, queued DAMP state compression, and the unpack-once batched verify kernels since added."
+    },
+    {
+      "title": "Student Quality Benchmarks",
+      "path": "docs/quality.md",
+      "summary": "Multi-domain PPL tables, 768-token single-token regression parity across FP32/mixed/Vulkan decoders, vocabulary screening verification, and short-answer plus needle-retrieval checks."
+    },
+    {
+      "title": "Training & Historical Results",
+      "path": "docs/results.md",
+      "summary": "Chronological results from initial layerwise LittleBit-2 reconstruction (runs/full) through v3 logit calibration, v4-v7 final mixer fits, per-module relative squared errors, and memory footprint measurements."
+    },
+    {
+      "title": "Project Provenance Log",
+      "path": "docs/provenance.md",
+      "summary": "Append-only engineering ledger covering Hugging Face forward-pass parity checks, layerwise beta schedules, kernel parity tests, and training decisions."
+    }
+  ],
+  "upcomingBenchmarks": [
+    {
+      "name": "CUDA Graph Verify (T=2..4)",
+      "metric": "Eliminate ungraphed host launch overhead for lb2-mtp",
+      "status": "Next Speed Target"
+    },
+    {
+      "name": "Multi-Step Rollout MTP Alignment",
+      "metric": "2-step KL + 4-stream state regularization on 4K+ windows",
+      "status": "Next Spec Target"
+    },
+    {
+      "name": "Stage-2 Routed Expert QAT (Lion)",
+      "metric": "Unfreeze routed expert binary latents (U, V) for MMLU / ARC",
+      "status": "Next Quality Target"
+    },
+    {
+      "name": "Full Test-Set Benchmark Sweep",
+      "metric": "Full ARC-C / HellaSwag / Winogrande / MMLU / GSM8K (limit=0)",
+      "status": "Queued"
+    }
+  ]
+}
