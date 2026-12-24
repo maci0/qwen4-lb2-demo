@@ -16,3 +16,4 @@ The files here are generated. Changes made in this repository are overwritten by
 Apache License 2.0, see [LICENSE](LICENSE). The licenses of the code compiled into the WebAssembly file
 are in [demo/pkg/third-party-licenses.txt](demo/pkg/third-party-licenses.txt) (Rust crates) and
 [demo/pkg/rust-library-licenses.html](demo/pkg/rust-library-licenses.html) (Rust standard library).
+three.js, which draws the front page background, is MIT licensed: [vendor/three.LICENSE.txt](vendor/three.LICENSE.txt).

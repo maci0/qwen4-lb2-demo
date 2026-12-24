@@ -13,6 +13,7 @@
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
+  <div class="page-glow" aria-hidden="true"></div>
   <header class="site-header">
     <div class="container header-inner">
       <a class="brand" href="#overview" aria-label="qwen4-lb2 home">
@@ -579,7 +580,8 @@
               </div>
               <button type="button" class="copy-btn" data-copy-target="cmd-build">Copy</button>
             </div>
-            <pre><code id="cmd-build"># in a checkout of the source
+            <pre><code id="cmd-build">git clone https://github.com/maci0/qwen4-lb2.git
+cd qwen4-lb2
 cargo build --release</code></pre>
             <p class="code-note">Loads CUDA (NVRTC/cuBLAS), ROCm (hiprtc/hipBLAS), or Vulkan dynamically at runtime.</p>
           </article>
@@ -655,5 +657,6 @@ python3 scripts/align_mtp.py --help</code></pre>
   </footer>
 
   <script type="module" src="app.js"></script>
+  <script type="module" src="background.js"></script>
 </body>
 </html>
