@@ -226,7 +226,7 @@ function renderPplChart(rows, domainKey) {
     <div class="chart-legend">
       <span class="chart-legend-item"><span class="chart-swatch" style="background:var(--accent-cyan)"></span>BF16 Teacher (ref)</span>
       <span class="chart-legend-item"><span class="chart-swatch" style="background:var(--accent-emerald)"></span>${escapeHtml(bestStudent ? bestStudent.label : "v10-stage1")}</span>
-      ${summaryNote ? `<span class="chart-legend-item" style="margin-left:auto;color:var(--accent-emerald)">${escapeHtml(summaryNote)}</span>` : ""}
+      ${summaryNote ? `<span class="chart-legend-item" style="margin-left:auto;color:var(--text-emerald)">${escapeHtml(summaryNote)}</span>` : ""}
       ${unsourcedLegend(rows)}
     </div>`;
 }
@@ -528,7 +528,7 @@ function renderQaGrid(items) {
       const isQat = item.model.includes("QAT") && !item.model.includes("Pre-QAT");
       const tagClass = isBest ? "tag-emerald" : isQat ? "tag-cyan" : "tag-amber";
       const tagText = isBest ? "10.5M QAT - 22/24 SEMANTIC" : isQat ? "QAT" : "PTQ BASELINE";
-      const loopColor = item.loops.startsWith("0/") ? "var(--accent-emerald)" : "var(--accent-rose)";
+      const loopColor = item.loops.startsWith("0/") ? "var(--text-emerald)" : "var(--accent-rose)";
       return `
         <article class="info-card" ${isBest ? 'style="border-color:rgba(16,185,129,0.5)"' : ""}>
           <span class="card-tag ${tagClass}">${escapeHtml(tagText)}</span>
@@ -632,9 +632,9 @@ function renderHeadToHeadBenchmarks(items) {
               <td><strong>${escapeHtml(item.name)}</strong>${dagger(item)}</td>
               <td>${escapeHtml(item.metric)}</td>
               <td class="num">${item.v7.toFixed(2)}%</td>
-              <td class="num" style="color:var(--accent-emerald);font-weight:700">${item.v10.toFixed(2)}%</td>
-              <td class="num" style="color:var(--accent-emerald)">${escapeHtml(gainStr)}</td>
-              <td class="num" style="color:var(--accent-cyan)">${escapeHtml(tStr)}</td>
+              <td class="num" style="color:var(--text-emerald);font-weight:700">${item.v10.toFixed(2)}%</td>
+              <td class="num" style="color:var(--text-emerald)">${escapeHtml(gainStr)}</td>
+              <td class="num" style="color:var(--text-cyan)">${escapeHtml(tStr)}</td>
               <td class="num">${escapeHtml(rStr)}</td>
             </tr>`;
         })
@@ -650,7 +650,7 @@ function renderUpcomingBenchmarks(items) {
   container.innerHTML = items
     .map((item) => {
       const inProgress = String(item.status || "").toLowerCase().includes("progress");
-      const badgeColor = inProgress ? "var(--accent-amber)" : "var(--accent-cyan)";
+      const badgeColor = inProgress ? "var(--text-amber)" : "var(--text-cyan)";
       return `
         <span class="bench-pill">
           <strong>${escapeHtml(item.name)}</strong>

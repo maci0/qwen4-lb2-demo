@@ -595,7 +595,7 @@ cargo build --release</code></pre>
               <button type="button" class="copy-btn" data-copy-target="cmd-generate">Copy</button>
             </div>
             <pre><code id="cmd-generate">lb2 generate \
-  --model runs/v9-stage1 \
+  --model runs/v10-stage1 \
   --fp16 --mixer12 --fp16-state \
   --prompt "Explain LittleBit-2 dual-path 1-bit quantization."</code></pre>
             <p class="code-note">Enables FP16 head/mixer weights, 12-bit packed mixers, and FP16 GDN recurrent state.</p>
@@ -610,11 +610,11 @@ cargo build --release</code></pre>
               <button type="button" class="copy-btn" data-copy-target="cmd-mtp">Copy</button>
             </div>
             <pre><code id="cmd-mtp">lb2 generate \
-  --model runs/v9-stage1 \
+  --model runs/v10-stage1 \
   --fp16 --mixer12 --fp16-state \
-  --mtp 2 --mtp-topv 65536 \
+  --mtp 3 \
   --prompt "Write a lock-free ring buffer in Rust:"</code></pre>
-            <p class="code-note">Activates built-in MTP drafter (K=2) with FR-Spec 64K vocab prefix and full-vocabulary greedy verification.</p>
+            <p class="code-note">Drafts three tokens with the built-in MTP head and verifies them over the full vocabulary. On a GB10 this decoded code at 141.8 tok/s against 125.5 without drafts; prose is faster without drafts.</p>
           </article>
 
           <article class="code-card">

@@ -1,6 +1,6 @@
-// The glow that follows the cursor on every page, and the WebGL scene behind the hero: grid cells that show
-// random signs near the cursor, and two 3D sign matrices lit by the glow. Frames are drawn only while something
-// moves. Without WebGL2, with reduced motion or with data saving, the static CSS background stays.
+// The glow that follows the cursor, and the WebGL scene behind the hero: grid cells that show random signs near
+// the cursor, and two 3D sign matrices lit by the glow. Frames are drawn only while something moves. The static
+// CSS background stays without WebGL2 on a GPU, with reduced motion or data saving, and on small touch screens.
 
 const GRID = 36; // px, equal to background-size of .hero-grid-bg
 const SIDE = 12; // cubes per matrix side
@@ -14,10 +14,11 @@ const glow = document.querySelector(".page-glow");
 const hero = document.querySelector(".hero");
 const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
 
+const rest = () => ({ x: window.innerWidth / 2, y: 90 }); // equal to .page-glow in styles.css
 const target = { x: 0, y: 0 };
 const pos = { x: 0, y: 0 };
-let followed = false; // the first pointer event ends the rest position of the style sheet
-let lastInput = 0;
+let followed = false; // the first pointer event ends the rest position
+let lastInput = -Infinity;
 let lastFrame = 0;
 let frame = 0;
 let scene = null;
@@ -31,7 +32,8 @@ function wake() {
 }
 
 function tick(now) {
-  const dt = Math.min((now - lastFrame) / 1000, 0.05);
+  // An event can come after the timestamp of its frame.
+  const dt = Math.min(Math.max(now - lastFrame, 0) / 1000, 0.05);
   lastFrame = now;
   const ease = 1 - Math.exp(-dt * 7);
   pos.x += (target.x - pos.x) * ease;
@@ -54,7 +56,7 @@ function follow(event) {
   target.y = event.clientY;
   if (!followed) {
     followed = true;
-    glow.classList.add("following");
+    Object.assign(pos, rest());
   }
   lastInput = performance.now();
   wake();
@@ -69,7 +71,8 @@ uniform vec2 pointer;
 uniform float ratio;
 uniform float energy;
 uniform float time;
-uniform vec4 ripples[${RIPPLES}];
+uniform vec3 ripples[${RIPPLES}];
+uniform vec2 text;
 uniform vec3 amber;
 uniform vec3 cyan;
 uniform float strength;
@@ -95,7 +98,7 @@ void main() {
     float age = ripples[i].z;
     if (age < 0.0) continue;
     float d = distance(center, ripples[i].xy) - age * ${RIPPLE_SPEED}.0;
-    ring += exp(-d * d / 2600.0) * (1.0 - age / ${RIPPLE_SECONDS}) * ripples[i].w;
+    ring += exp(-d * d / 2600.0) * (1.0 - age / ${RIPPLE_SECONDS});
     flips += step(d, 0.0);
   }
 
@@ -113,7 +116,9 @@ void main() {
   float grid = line * (0.07 * mask + 0.30 * near + 0.35 * ring) * strength;
   vec3 gridColor = mix(cyan, amber, clamp(near * 1.4 + ring, 0.0, 1.0));
 
-  float alpha = clamp(fill + grid, 0.0, 0.6);
+  // The hero's text keeps a contrast of 4.5 up to 0.25.
+  float limit = cell.x * ${GRID}.0 < text.x && cell.y * ${GRID}.0 < text.y ? 0.25 : 0.6;
+  float alpha = clamp(fill + grid, 0.0, limit);
   vec3 rgb = (color * fill + gridColor * grid) / max(fill + grid, 1e-4);
   gl_FragColor = vec4(rgb * alpha, alpha);
 }`;
@@ -124,12 +129,18 @@ function createScene(THREE) {
   const canvas = document.createElement("canvas");
   canvas.className = "hero-canvas";
   canvas.setAttribute("aria-hidden", "true");
-  const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true, powerPreference: "low-power" });
+  const renderer = new THREE.WebGLRenderer({
+    canvas,
+    alpha: true,
+    antialias: true,
+    powerPreference: "low-power",
+    failIfMajorPerformanceCaveat: true, // no software rendering
+  });
   renderer.setClearColor(0, 0);
   const world = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(30, 1, 10, 10000);
 
-  const ripples = Array.from({ length: RIPPLES }, () => new THREE.Vector4(0, 0, -1, 1));
+  const ripples = Array.from({ length: RIPPLES }, () => new THREE.Vector3(0, 0, -1)); // x, y, age or -1
   const uniforms = {
     size: { value: new THREE.Vector2(1, 1) },
     pointer: { value: new THREE.Vector2() },
@@ -137,6 +148,7 @@ function createScene(THREE) {
     energy: { value: 0 },
     time: { value: 0 },
     ripples: { value: ripples },
+    text: { value: new THREE.Vector2() }, // right and bottom edge of the hero's text
     amber: { value: new THREE.Vector3() },
     cyan: { value: new THREE.Vector3() },
     strength: { value: 1 },
@@ -191,6 +203,7 @@ function createScene(THREE) {
   let width = 1;
   let height = 1;
   let clock = 0;
+  let resized = true;
 
   function theme() {
     const light = root.dataset.theme === "light";
@@ -206,10 +219,11 @@ function createScene(THREE) {
     uniforms.strength.value = light ? 0.85 : 1;
   }
 
-  function resize() {
+  // Clears the canvas, so a render has to follow in the same frame.
+  function resize(ratio) {
+    resized = false;
     width = hero.clientWidth;
     height = hero.clientHeight;
-    const ratio = Math.min(window.devicePixelRatio || 1, 2);
     renderer.setPixelRatio(ratio);
     renderer.setSize(width, height, false);
     uniforms.size.value.set(width, height);
@@ -221,6 +235,7 @@ function createScene(THREE) {
     const base = hero.getBoundingClientRect();
     const text = hero.querySelector(".hero-top").getBoundingClientRect();
     const inner = hero.querySelector(".hero-inner").getBoundingClientRect();
+    uniforms.text.value.set(text.right - base.left, text.bottom - base.top);
     const free = Math.min(inner.right + 40, base.right) - text.right;
     matrices.visible = free >= 220;
     matrices.position.set(text.right + free / 2 - base.left - width / 2, height / 2 - (text.top - base.top + text.height * 0.44), 0);
@@ -230,8 +245,11 @@ function createScene(THREE) {
   function draw(now, dt, energy) {
     const base = hero.getBoundingClientRect();
     if (base.bottom <= 0 || base.top >= window.innerHeight) return false;
-    const x = (followed ? pos.x : width / 2) - base.left;
-    const y = (followed ? pos.y : 40) - base.top;
+    const ratio = Math.min(window.devicePixelRatio, 2);
+    if (resized || ratio !== uniforms.ratio.value) resize(ratio);
+    const at = followed ? pos : rest();
+    const x = at.x - base.left;
+    const y = at.y - base.top;
     let moving = false;
     clock += dt * energy;
     uniforms.time.value = clock;
@@ -287,38 +305,49 @@ function createScene(THREE) {
   function ripple(event) {
     const base = hero.getBoundingClientRect();
     const oldest = ripples.reduce((a, b) => (b.z < 0 || (a.z >= 0 && b.z > a.z) ? b : a));
-    oldest.set(event.clientX - base.left, event.clientY - base.top, 0, 1);
+    oldest.set(event.clientX - base.left, event.clientY - base.top, 0);
+  }
+
+  const sizes = new ResizeObserver(() => {
+    resized = true;
+    wake();
+  });
+  const themes = new MutationObserver(() => {
+    theme();
+    wake();
+  });
+  const listeners = new AbortController();
+  const { signal } = listeners;
+
+  function stop() {
+    scene = null;
+    listeners.abort();
+    sizes.disconnect();
+    themes.disconnect();
+    renderer.dispose();
+    canvas.remove();
+    hero.classList.remove("live");
   }
 
   theme();
   hero.prepend(canvas);
-  resize();
-  new ResizeObserver(() => {
-    resize();
-    wake();
-  }).observe(hero);
-  new MutationObserver(() => {
-    theme();
-    wake();
-  }).observe(root, { attributes: true, attributeFilter: ["data-theme"] });
-  hero.addEventListener("pointerdown", (event) => {
-    if (!reducedMotion.matches) ripple(event);
-  });
+  sizes.observe(hero);
+  themes.observe(root, { attributes: true, attributeFilter: ["data-theme"] });
+  hero.addEventListener("pointerdown", ripple, { signal });
   window.addEventListener("scroll", () => {
     if (hero.getBoundingClientRect().bottom > 0) wake();
-  }, { passive: true });
-  canvas.addEventListener("webglcontextlost", () => {
-    scene = null;
-    hero.classList.remove("live");
-    canvas.remove();
-  });
-  return { draw };
+  }, { passive: true, signal });
+  canvas.addEventListener("webglcontextlost", stop, { signal });
+  return { draw, stop };
 }
 
 async function startScene() {
-  if (reducedMotion.matches || navigator.connection?.saveData || !window.WebGL2RenderingContext) return;
+  const phone = window.matchMedia("(hover: none) and (max-width: 1024px)"); // no cursor, no room for the matrices
+  if (reducedMotion.matches || phone.matches || navigator.connection?.saveData || !window.WebGL2RenderingContext) return;
   try {
-    scene = createScene(await import("./vendor/three.js"));
+    const THREE = await import("./vendor/three.js");
+    if (reducedMotion.matches) return;
+    scene = createScene(THREE);
     hero.classList.add("live");
     wake();
   } catch (error) {
@@ -326,13 +355,16 @@ async function startScene() {
   }
 }
 
-if (glow) {
-  root.dataset.motion = "still";
-  window.addEventListener("pointermove", follow, { passive: true });
-  window.addEventListener("pointerdown", follow, { passive: true });
-  if (hero) {
-    const idle = window.requestIdleCallback ?? ((run) => setTimeout(run, 200));
-    if (document.readyState === "complete") idle(startScene);
-    else window.addEventListener("load", () => idle(startScene), { once: true });
-  }
-}
+root.dataset.motion = "still";
+window.addEventListener("pointermove", follow, { passive: true });
+window.addEventListener("pointerdown", follow, { passive: true });
+// Turning reduced motion on ends the scene until the page is loaded again.
+reducedMotion.addEventListener("change", () => {
+  if (!reducedMotion.matches) return;
+  followed = false;
+  glow.removeAttribute("style");
+  scene?.stop();
+});
+const idle = window.requestIdleCallback ?? ((run) => setTimeout(run, 200));
+if (document.readyState === "complete") idle(startScene);
+else window.addEventListener("load", () => idle(startScene), { once: true });

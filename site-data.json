@@ -30,10 +30,9 @@
       "unsourced": true
     },
     {
-      "label": "MTP Draft Accept",
-      "value": "87.8%",
-      "detail": "2.33 tok/step on code and 68.3% (1.80 tok/step) on prose using native 1.72 GB BF16 mtp.safetensors; a match with greedy decoding without drafts was reported but not logged, and is not guaranteed. These MTP runs measured 81.56 and 70.67 tok/s; v10-stage1 decodes at 126.17 tok/s without MTP.",
-      "unsourced": true
+      "label": "Code with MTP Drafts",
+      "value": "141.8 tok/s",
+      "detail": "v10-stage1 on an NVIDIA DGX Spark (GB10) with CUDA, --mtp 3 --fp16 --mixer12 --fp16-state: 80% of the drafts accepted, 2.20 tokens per step, against 125.5 tok/s without drafts. Prose is fastest without drafts: 124.6 tok/s against 118.3 with --mtp 1. Medians for one prompt each."
     }
   ],
   "architecture": {
@@ -341,25 +340,22 @@
   ],
   "mtpSpecs": [
     {
-      "workload": "Code (v10-stage1)",
-      "config": "MTP K=2, FR-Spec --mtp-topv 65536 (36/41 accepted, 81.56 tok/s)",
-      "acceptPct": 87.8,
-      "tokPerStep": 2.33,
-      "unsourced": true
+      "workload": "Code",
+      "config": "MTP K=2 (100/123 accepted, 139.5 tok/s, 125.5 without drafts)",
+      "acceptPct": 81.3,
+      "tokPerStep": 2.1
     },
     {
-      "workload": "Code (v9-stage1)",
-      "config": "MTP K=3, FR-Spec --mtp-topv 32768 (36/45 accepted, 79.34 tok/s)",
+      "workload": "Code",
+      "config": "MTP K=3 (104/130 accepted, 141.8 tok/s, 125.5 without drafts)",
       "acceptPct": 80.0,
-      "tokPerStep": 2.33,
-      "unsourced": true
+      "tokPerStep": 2.2
     },
     {
-      "workload": "Prose (v10-stage1)",
-      "config": "MTP K=2, FR-Spec --mtp-topv 65536 (28/41 accepted, 70.67 tok/s)",
-      "acceptPct": 68.3,
-      "tokPerStep": 1.8,
-      "unsourced": true
+      "workload": "Prose",
+      "config": "MTP K=2 (75/127 accepted, 116.2 tok/s, 124.6 without drafts)",
+      "acceptPct": 59.1,
+      "tokPerStep": 1.65
     }
   ],
   "frSpecCoverage": [
@@ -397,9 +393,8 @@
     {
       "area": "Speculative Decoding",
       "title": "Native Qwen4 MTP Drafter + O(1) State Snapshots",
-      "impact": "87.8% code accept, 2.33 tok/step",
-      "detail": "Uses native MtpLayerHC (31 tensors, 1.72 GB BF16), zero-CPU-sync BF16 dense MTP MoE (lb2-mtp4), AIMD adaptive draft depth, and O(1) GDN/PLE recurrent-state snapshots for zero-replay rollback. Each emitted token is the target's full-vocabulary argmax; verify passes add in a different order, so near ties can resolve differently than without drafts.",
-      "unsourced": true
+      "impact": "125.5 -> 141.8 tok/s on code (GB10)",
+      "detail": "Uses native MtpLayerHC (31 tensors, 1.72 GB BF16), zero-CPU-sync BF16 dense MTP MoE (lb2-mtp4), AIMD adaptive draft depth, and O(1) GDN/PLE recurrent-state snapshots for zero-replay rollback. Each emitted token is the target's full-vocabulary argmax; verify passes add in a different order, so near ties can resolve differently than without drafts."
     },
     {
       "area": "Speculative Decoding",
@@ -466,7 +461,7 @@
   "upcomingBenchmarks": [
     {
       "name": "Batched Decoding (B = 2..16)",
-      "metric": "Total and per-stream tok/s for separate prompts; bandwidth allows 1.7x at B = 2 to 4.5x at B = 16 (estimate)",
+      "metric": "Total and per-stream tok/s for separate prompts; shared kernels now cost 1.10x one row at B = 2 and 2.39x at B = 8 (GB10)",
       "status": "Queued"
     },
     {

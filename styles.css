@@ -14,7 +14,11 @@
 
   --text-primary: #eef2f8;
   --text-secondary: #9aa7bd;
-  --text-muted: #6e7d98;
+  --text-muted: #8593ad;
+  --text-hero: #c3cddd;
+  --text-amber: var(--accent-amber);
+  --text-cyan: var(--accent-cyan);
+  --text-emerald: var(--accent-emerald);
 
   --accent-amber: #f59e0b;
   --accent-amber-soft: rgba(245, 158, 11, 0.14);
@@ -55,7 +59,11 @@
 
   --text-primary: #0f172a;
   --text-secondary: #475569;
-  --text-muted: #64748b;
+  --text-muted: #5a697f;
+  --text-hero: #334155;
+  --text-amber: #92400e;
+  --text-cyan: #0369a1;
+  --text-emerald: #047857;
 
   --accent-amber: #d97706;
   --accent-amber-soft: rgba(217, 119, 6, 0.12);
@@ -106,13 +114,13 @@ body {
 }
 
 a {
-  color: var(--accent-cyan);
+  color: var(--text-cyan);
   text-decoration: none;
   transition: color 150ms ease, border-color 150ms ease, background-color 150ms ease;
 }
 
 a:hover {
-  color: var(--accent-amber);
+  color: var(--text-amber);
 }
 
 code,
@@ -209,7 +217,7 @@ a:focus-visible {
   font-family: var(--font-mono);
   font-size: 11px;
   font-weight: 600;
-  color: var(--accent-amber);
+  color: var(--text-amber);
   background: var(--accent-amber-soft);
   border: 1px solid rgba(245, 158, 11, 0.32);
   border-radius: 4px;
@@ -265,7 +273,7 @@ a:focus-visible {
 }
 
 .icon-btn:hover {
-  color: var(--accent-amber);
+  color: var(--text-amber);
   border-color: var(--border-strong);
   background: var(--bg-elevated);
 }
@@ -405,7 +413,7 @@ a:focus-visible {
   margin: 0 0 28px;
   font-size: 16.5px;
   line-height: 1.65;
-  color: var(--text-secondary);
+  color: var(--text-hero);
   max-width: 740px;
 }
 
@@ -463,7 +471,7 @@ a:focus-visible {
 
 .btn-ghost {
   background: transparent;
-  color: var(--text-secondary);
+  color: var(--text-hero);
   border-color: var(--border-hairline);
 }
 
@@ -585,7 +593,7 @@ sup {
   font-size: 11.5px;
   font-weight: 600;
   letter-spacing: 0.08em;
-  color: var(--accent-amber);
+  color: var(--text-amber);
   margin-bottom: 8px;
 }
 
@@ -629,7 +637,7 @@ sup {
 .subsection-meta {
   font-family: var(--font-mono);
   font-size: 12px;
-  color: var(--text-muted);
+  color: var(--text-secondary);
 }
 
 /* Toolbar & Domain Tabs
@@ -649,7 +657,7 @@ sup {
   font-size: 12px;
   text-transform: uppercase;
   letter-spacing: 0.06em;
-  color: var(--text-muted);
+  color: var(--text-secondary);
 }
 
 .tab-group {
@@ -687,7 +695,7 @@ sup {
 .tab-group button[aria-pressed="true"],
 .tab-btn.active {
   background: var(--accent-amber-soft);
-  color: var(--accent-amber);
+  color: var(--text-amber);
   border-color: rgba(245, 158, 11, 0.35);
 }
 
@@ -784,19 +792,19 @@ sup {
 }
 
 .pill-amber {
-  color: var(--accent-amber);
-  background: var(--accent-amber-soft);
+  color: var(--text-amber);
+  background: color-mix(in srgb, var(--accent-amber) 14%, var(--bg-surface));
   border-color: rgba(245, 158, 11, 0.35);
 }
 
 .pill-emerald {
-  color: var(--accent-emerald);
+  color: var(--text-emerald);
   background: var(--accent-emerald-soft);
   border-color: rgba(16, 185, 129, 0.35);
 }
 
 .pill-cyan {
-  color: var(--accent-cyan);
+  color: var(--text-cyan);
   background: var(--accent-cyan-soft);
   border-color: rgba(56, 189, 248, 0.35);
 }
@@ -1001,19 +1009,19 @@ sup {
 }
 
 .tag-amber {
-  color: var(--accent-amber);
+  color: var(--text-amber);
   background: var(--accent-amber-soft);
   border-color: rgba(245, 158, 11, 0.35);
 }
 
 .tag-emerald {
-  color: var(--accent-emerald);
+  color: var(--text-emerald);
   background: var(--accent-emerald-soft);
   border-color: rgba(16, 185, 129, 0.35);
 }
 
 .tag-cyan {
-  color: var(--accent-cyan);
+  color: var(--text-cyan);
   background: var(--accent-cyan-soft);
   border-color: rgba(56, 189, 248, 0.35);
 }
@@ -1046,7 +1054,7 @@ sup {
   font-family: var(--font-mono);
   font-size: 12px;
   font-weight: 600;
-  color: var(--accent-emerald);
+  color: var(--text-emerald);
   font-variant-numeric: tabular-nums;
 }
 
@@ -1057,7 +1065,7 @@ sup {
   border-top: 1px solid var(--border-hairline);
   font-family: var(--font-mono);
   font-size: 11.5px;
-  color: var(--accent-cyan);
+  color: var(--text-cyan);
   word-break: break-all;
 }
 
@@ -1235,7 +1243,7 @@ sup {
   font-size: 13px;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
-  color: var(--accent-amber);
+  color: var(--text-amber);
 }
 
 .footprint-track,
@@ -1301,7 +1309,7 @@ sup {
   font-family: var(--font-mono);
   font-size: 11px;
   font-weight: 700;
-  color: var(--accent-amber);
+  color: var(--text-amber);
   background: var(--accent-amber-soft);
   border: 1px solid rgba(245, 158, 11, 0.32);
   border-radius: 4px;
@@ -1338,7 +1346,7 @@ sup {
 
 .copy-btn.copied,
 .copy-btn.is-copied {
-  color: var(--accent-emerald);
+  color: var(--text-emerald);
   border-color: var(--accent-emerald);
   background: var(--accent-emerald-soft);
 }
@@ -1412,7 +1420,7 @@ sup {
 }
 
 .footer-links a:hover {
-  color: var(--accent-amber);
+  color: var(--text-amber);
 }
 
 /* Responsive Breakpoints
