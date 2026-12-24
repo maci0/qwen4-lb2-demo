@@ -132,13 +132,9 @@ function formatBytes(n) {
 }
 
 function showInfo(info) {
-  const limits = info.limits || {};
   const rows = [
     ["GPU adapter", info.adapter || adapterName || "unknown"],
-    ["Features", (info.features || []).join(", ") || "none"],
     ["GPU memory in use", formatBytes(info.gpuBytes)],
-    ["Largest buffer", formatBytes(limits.maxBufferSize)],
-    ["Largest storage binding", formatBytes(limits.maxStorageBufferBindingSize)],
     ["Context limit", `${Number(info.maxContext).toLocaleString("en-US")} tokens (prompt and output together)`],
   ];
   const list = $("info");

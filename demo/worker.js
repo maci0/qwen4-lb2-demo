@@ -28,14 +28,6 @@ async function engineModule() {
   return api;
 }
 
-// Structured-clone-safe copy of engine results (wasm-bindgen may return Maps and Sets).
-function plain(value) {
-  if (value instanceof Map) return Object.fromEntries([...value].map(([k, v]) => [k, plain(v)]));
-  if (value instanceof Set || Array.isArray(value)) return [...value].map(plain);
-  if (value && typeof value === "object") return Object.fromEntries(Object.entries(value).map(([k, v]) => [k, plain(v)]));
-  return value;
-}
-
 function describe(err) {
   if (err instanceof RangeError) {
     return "The browser could not reserve enough memory. Close other tabs or use a 64-bit desktop browser with more memory.";
@@ -67,7 +59,7 @@ async function generate({ prompt, maxNew, chat }) {
     onText: (text) => post({ type: "text", text }),
     onProgress: (p) => progress("promptProgress", p, "prompt tokens"),
   });
-  post({ type: "done", result: plain(result) });
+  post({ type: "done", result });
 }
 
 self.onmessage = async ({ data }) => {
@@ -77,7 +69,7 @@ self.onmessage = async ({ data }) => {
         post({ type: "progress", text: "Loading the engine.", done: 0, total: 0 });
         const { Engine } = await engineModule();
         engine = await Engine.create(data.source, { onProgress: (p) => progress("progress", p) });
-        post({ type: "ready", info: plain(engine.info()) });
+        post({ type: "ready", info: engine.info() });
         break;
       }
       case "generate":

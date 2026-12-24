@@ -469,9 +469,9 @@
           <p class="section-lead">
             Drafts from Qwen4's native Multi-Token Prediction (MTP) weights with FR-Spec vocabulary prefix pruning,
             verifies them greedily over the full vocabulary, and rolls recurrent state back in O(1). Every emitted
-            token is the target model's full-vocabulary argmax. A verify pass adds in a different order than
-            single-token decoding, so nearly equal logits, routed experts or attention groups can resolve
-            differently. Output can therefore differ from decoding without drafts.
+            token is the target model's full-vocabulary argmax. On CUDA a verify pass rounds like single tokens,
+            and 180 drafting runs on GB10 gave the same text as decoding without drafts. On HIP it adds in a
+            different order, so nearly equal logits, routed experts or attention groups can resolve differently.
           </p>
         </div>
 

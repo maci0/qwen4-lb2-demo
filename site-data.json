@@ -4,7 +4,7 @@
     "tagline": "1.0 bpp LittleBit-2 quantization, end-to-end QAT, and native CUDA/HIP/Vulkan inference for Qwen4-35B-A3B in Rust.",
     "paperUrl": "https://arxiv.org/abs/2603.00042",
     "modelUrl": "https://huggingface.co/Qwen/Qwen4-35B-A3B",
-    "version": "0.3.0"
+    "version": "0.4.0"
   },
   "heroStats": [
     {
